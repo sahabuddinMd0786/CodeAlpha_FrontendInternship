@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Responsive Calculator</title>
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            padding: 10px;
+        }
+
+        /* Calculator container */
+        .calculator {
+            background: linear-gradient(145deg, #2c3e50, #34495e);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 320px;
+            padding: 25px;
+            position: relative;
+        }
+
+        /* Display screen */
+        .display {
+            background: linear-gradient(145deg, #1a1a1a, #2c2c2c);
+            color: #fff;
+            font-size: 28px;
+            text-align: right;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            min-height: 50px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+            border: 1px solid #444;
+            word-wrap: break-word;
+        }
+        .expression {
+            font-size: 14px;
+            color: #ccc;
+            margin-bottom: 5px;
+            min-height: 20px;
+        }
+
+        /* Button grid */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        /* Buttons */
+        button {
+            background: linear-gradient(145deg, #4a4a4a, #5a5a5a);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 20px;
+            padding: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            position: relative;
+            min-height: 50px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        button.operator {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+        }
+        button.operator:hover {
+            background: linear-gradient(145deg, #c0392b, #a93226);
+        }
+        button.equals {
+            background: linear-gradient(145deg, #27ae60, #2ecc71);
+            grid-column: span 2;
+        }
+        button.equals:hover {
+            background: linear-gradient(145deg, #2ecc71, #27ae60);
+        }
+        button.clear {
+            background: linear-gradient(145deg, #f39c12, #e67e22);
+        }
+        button.clear:hover {
+            background: linear-gradient(145deg, #e67e22, #d35400);
+        }
+        button.zero {
+            grid-column: span 2;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 480px) {
+            .calculator {
+                width: 95%;
+                max-width: 300px;
+                padding: 20px;
+            }
+            button {
+                padding: 15px;
+                font-size: 18px;
+                min-height: 45px;
+            }
+            .display {
+                font-size: 24px;
+                padding: 12px;
+            }
+            .expression {
+                font-size: 12px;
+            }
+        }
+        @media (max-width: 360px) {
+            .calculator {
+                width: 100%;
+                padding: 15px;
+            }
+            button {
+                padding: 12px;
+                font-size: 16px;
+                min-height: 40px;
+            }
+            .display {
+                font-size: 20px;
+                padding: 10px;
+            }
+            .buttons {
+                gap: 8px;
+            }
+        }
+        @media (orientation: portrait) and (max-height: 600px) {
+            body {
+                padding: 5px;
+            }
+            .calculator {
+                max-width: 280px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="clear" id="clear">C</button>
+            <button class="operator" id="divide">÷</button>
+            <button class="operator" id="multiply">×</button>
+            <button class="operator" id="subtract">−</button>
+            <button id="seven">7</button>
+            <button id="eight">8</button>
+            <button id="nine">9</button>
+            <button class="operator" id="add">+</button>
+            <button id="four">4</button>
+            <button id="five">5</button>
+            <button id="six">6</button>
+            <button id="one">1</button>
+            <button id="two">2</button>
+            <button id="three">3</button>
+            <button class="equals" id="equals">=</button>
+            <button class="zero" id="zero">0</button>
+            <button id="decimal">.</button>
+        </div>
+    </div>
+
+    <script>
+        // Elements
+        const display = document.getElementById('result');
+        const expressionDisplay = document.getElementById('expression');
+        const buttons = document.querySelectorAll('button');
+
+        let currentInput = '';
+        let expression = '';
+        let lastResult = 0;
+        let isResultDisplayed = false;
+
+        // Update display
+        function updateDisplay() {
+            display.textContent = currentInput || (isResultDisplayed ? lastResult.toString() : '0');
+            expressionDisplay.textContent = expression;
+        }
+
+        // Safe evaluation function
+        function safeEval(expr) {
+            try {
+                // Replace symbols
+                expr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+                // Check for division by zero
+                if (/\/0/.test(expr)) return 'Error';
+                // Use Function constructor for safer eval
+                return new Function('return ' + expr)();
+            } catch {
+                return 'Error';
+            }
+        }
+
+        // Evaluate expression in real-time (including current input)
+        function evaluateExpression() {
+            let fullExpr = expression + currentInput;
+            if (fullExpr.trim() && !fullExpr.trim().endsWith(' ')) {
+                const result = safeEval(fullExpr);
+                if (result !== 'Error') {
+                    lastResult = result;
+                    display.textContent = result;
+                } else {
+                    display.textContent = 'Error';
+                }
+            }
+        }
+
+        // Handle button clicks
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                const value = button.id;
+                const text = button.textContent;
+
+                if (value === 'clear') {
+                    currentInput = '';
+                    expression = '';
+                    lastResult = 0;
+                    isResultDisplayed = false;
+                    updateDisplay();
+                } else if (value === 'equals') {
+                    if (expression || currentInput) {
+                        let fullExpr = expression + currentInput;
+                        if (fullExpr.trim() && !fullExpr.trim().endsWith(' ')) {
+                            const result = safeEval(fullExpr);
+                            if (result !== 'Error') {
+                                lastResult = result;
+                                display.textContent = result;
+                                expression = result.toString();
+                                currentInput = '';
+                                isResultDisplayed = true;
+                            } else {
+                                display.textContent = 'Error';
+                            }
+                        } else {
+                            // If incomplete (e.g., ends with operator), show current input or last result
+                            display.textContent = currentInput || lastResult.toString();
+                        }
+                    }
+                } else if (['add', 'subtract', 'multiply', 'divide'].includes(value)) {
+                    if ((currentInput || expression) && !expression.trim().endsWith(' ') && !isResultDisplayed) {
+                        expression += currentInput + ' ' + text + ' ';
+                        currentInput = '';
+                        updateDisplay();
+                    } else if (isResultDisplayed) {
+                        expression = lastResult.toString() + ' ' + text + ' ';
+                        isResultDisplayed = false;
+                        updateDisplay();
+                    }
+                } else {
+                    // Numbers and decimal
+                    if (value === 'decimal' && currentInput.includes('.')) return;
+                    if (isResultDisplayed) {
+                        currentInput = text;
+                        expression = '';
+                        isResultDisplayed = false;
+                    } else {
+                        currentInput += text;
+                    }
+                    updateDisplay();
+                    if (expression || currentInput) evaluateExpression();
+                }
+            });
+        });
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            if (key >= '0' && key <= '9') {
+                document.getElementById(key).click();
+            } else if (key === '.') {
+                document.getElementById('decimal').click();
+            } else if (key === '+') {
+                document.getElementById('add').click();
+            } else if (key === '-') {
+                document.getElementById('subtract').click();
+            } else if (key === '*') {
+                document.getElementById('multiply').click();
+            } else if (key === '/') {
+                document.getElementById('divide').click();
+            } else if (key === 'Enter' || key === '=') {
+                document.getElementById('equals').click();
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                document.getElementById('clear').click();
+            }
+        });
+
+        // Initial display
+        updateDisplay();
+    </script>
+</body>
+</html>
